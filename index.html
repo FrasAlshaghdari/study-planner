@@ -1,0 +1,119 @@
+<!doctype html>
+  <html lang="en">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Planner</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color: #19324b; background: #eef5f7; }
+main { max-width: 760px; margin: 4vh auto; padding: 24px; background: white; border-radius: 16px; box-shadow: 0 8px 30px #19324b1a; }
+h1, h2 { margin-top: 0; } p { line-height: 1.5; }
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+label { display: grid; gap: 5px; font-weight: 600; }
+input, button { font: inherit; padding: 10px; border: 1px solid #b6cad3; border-radius: 8px; }
+form input { box-sizing: border-box; min-width: 0; width: 100%; }
+button { cursor: pointer; background: #087e82; color: white; border: 0; }
+button:focus-visible, input:focus-visible { outline: 3px solid #e4a11b; }
+#summary { margin: 24px 0; padding: 16px; background: #e1f6f3; border-radius: 10px; }
+ul { list-style: none; padding: 0; }
+li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #d9e6e9; }
+.task { display: flex; align-items: center; flex: 1; gap: 10px; }
+.task input { width: 20px; height: 20px; }
+.done { text-decoration: line-through; color: #60747b; }
+small { color: #526873; } .remove { background: #4c626d; }
+</style>
+</head>
+  <body>
+  <main>
+  <h1>Study Planner</h1>
+  <p>Organize study tasks by due date. Tasks are saved in this browser on this device.</p>
+  <form id="task-form">
+  <label>Task <input id="title" maxlength="80" required></label>
+  <label>Subject <input id="subject" maxlength="50" required></label>
+  <label>Due date <input id="due" type="date" required></label>
+  <button type="submit">Add task</button>
+  </form>
+  <p id="status" role="status"></p>
+  <p id="summary"></p>
+  <h2>Tasks</h2>
+  <p id="empty">No tasks yet.</p>
+<ul id="list"></ul>
+</main>
+  <script>
+  const form = document.querySelector("#task-form");
+const list = document.querySelector("#list");
+const status = document.querySelector("#status");
+let tasks = [];
+try {
+const saved = JSON.parse(localStorage.getItem("study-planner") || "[]");
+  if (Array.isArray(saved)) tasks = saved;
+} catch (error) {
+status.textContent = "Saved tasks could not be loaded.";
+}
+function saveTasks() {
+  try {
+localStorage.setItem("study-planner", JSON.stringify(tasks));
+    status.textContent = "Saved in this browser.";
+  } catch (error) {
+status.textContent = "Could not save in this browser; changes may be lost on reload.";
+  }
+}
+function render() {
+  list.replaceChildren();
+  tasks.sort((a, b) => a.due.localeCompare(b.due));
+  const completed = tasks.filter(task => task.done).length;
+  document.querySelector("#summary").textContent = completed + " of " + tasks.length + " tasks completed";
+  document.querySelector("#empty").hidden = tasks.length > 0;
+  tasks.forEach((task, index) => {
+const row = document.createElement("li");
+  const label = document.createElement("label");
+label.className = "task";
+const checkbox = document.createElement("input");
+checkbox.type = "checkbox";
+checkbox.checked = task.done;
+const title = document.createElement("span");
+title.textContent = task.title;
+if (task.done) title.className = "done";
+label.append(checkbox, title);
+const details = document.createElement("small");
+details.textContent = task.subject + " · Due " + task.due;
+const remove = document.createElement("button");
+remove.type = "button";
+remove.className = "remove";
+remove.textContent = "Remove";
+remove.setAttribute("aria-label", "Remove " + task.title);
+checkbox.addEventListener("change", () => {
+task.done = checkbox.checked;
+saveTasks();
+render();
+list.children[index].querySelector("input").focus();
+});
+remove.addEventListener("click", () => {
+tasks.splice(index, 1);
+saveTasks();
+render();
+document.querySelector("#title").focus();
+});
+row.append(label, details, remove);
+list.append(row);
+});
+}
+form.addEventListener("submit", (event) => {
+event.preventDefault();
+const title = document.querySelector("#title").value.trim();
+const subject = document.querySelector("#subject").value.trim();
+const due = document.querySelector("#due").value;
+if (!title || !subject || !due) {
+status.textContent = "Enter a task, subject, and due date.";
+return;
+}
+tasks.push({ title, subject, due, done: false });
+saveTasks();
+render();
+form.reset();
+document.querySelector("#title").focus();
+});
+render();
+</script>
+</body>
+</html>
